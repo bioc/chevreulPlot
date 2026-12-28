@@ -1,3 +1,11 @@
+# chevreulPlot 1.7.3
+
+* Replaced deprecated scran and scuttle functions with scrapper. By default,
+  `make_complex_heatmap()` shows the genes chosen by
+  `chevreulProcess::get_variable_features()`, which can differ from earlier
+  versions.
+* `plot_transcript_composition()` works for genes with a single transcript.
+
 # chevreulPlot 1.7.2
 
 * Removed unused example coverage files, which made the package exceed the

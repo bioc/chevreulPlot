@@ -47,7 +47,6 @@ First step is to load chevreulPlot package and all other packages required
 ```{r packages}
 library(chevreulPlot)
 library(scater)
-library(scran)
 library(patchwork)
 
 data("small_example_dataset")

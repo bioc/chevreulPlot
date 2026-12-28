@@ -335,7 +335,8 @@ make_complex_heatmap <- function(object, features = NULL, group.by = NULL,
     if (!experiment == mainExpName(object)) {
         object <- swapAltExp(object, name = experiment)
     }
-    features <- features %||% getTopHVGs(object)
+    features <- features %||% 
+        get_variable_features(object, mainExpName(object))
     features <- rev(unique(features))
     possible.features <- rownames(x = assay(object, assayName))
     if (any(!features %in% possible.features)) {
@@ -464,11 +465,8 @@ plot_transcript_composition <- function(object, gene_symbol,
     
     object <- swapAltExp(object, "transcript")
     
-    object <- logNormCounts(object, transform = "none", name = "normcounts")
-    
-    # object <- logNormCounts(object)
-    
-    data <- normcounts(object)[transcripts, ] |>
+    data <- normalized_counts(object, log = FALSE)[transcripts, , 
+                                                    drop = FALSE] |>
         as.matrix() |>
         t() 
 
@@ -500,6 +498,27 @@ plot_transcript_composition <- function(object, gene_symbol,
 }
 
 
+#' Get Normalized Counts
+#'
+#' Existing size factors are used if present, otherwise library sizes.
+#'
+#' @param object A SingleCellExperiment object
+#' @param log whether to log-transform the counts after adding one
+#'
+#' @return a matrix of normalized counts
+#' @noRd
+normalized_counts <- function(object, log = TRUE) {
+    size_factors <- sizeFactors(object)
+    if (is.null(size_factors)) {
+        size_factors <- computeRnaQcMetrics(counts(object), list())$sum
+    }
+    if (anyNA(size_factors) || any(size_factors <= 0)) {
+        stop("size factors should be positive")
+    }
+    normalizeCounts(counts(object), centerSizeFactors(size_factors), 
+                    log = log, delayed = FALSE)
+}
+
 #' Plot All Transcripts
 #'
 #' plot expression all transcripts for an input gene superimposed on embedding
@@ -525,7 +544,7 @@ plot_all_transcripts <- function(object, features,
     features <- features[features %in% rownames(altExp(object, "transcript"))]
     main_dimreds <- reducedDims(object)
     object <- swapAltExp(object, "transcript")
-    object <- logNormCounts(object)
+    logcounts(object) <- normalized_counts(object)
     reducedDims(object) <- main_dimreds
     plot_transcript <- function(feature) {
         plot_feature_on_embedding(object, embedding = embedding, 
